@@ -18,8 +18,8 @@ MKGP4    := $(BIN)/orbis-mkgp4
 MKPKG    := $(BIN)/orbis-mkpkg
 ELF2SELF := $(BIN)/orbis-elf2self
 
-SDL_CFLAGS := $(shell $(PKGCONF) --cflags sdl2 SDL2_mixer SDL2_ttf)
-SDL_LIBS   := $(filter-out -lSDL2main,$(shell $(PKGCONF) --static --libs SDL2_mixer SDL2_ttf sdl2))
+SDL_CFLAGS := $(shell $(PKGCONF) --cflags sdl2 SDL2_image SDL2_mixer SDL2_ttf)
+SDL_LIBS   := $(filter-out -lSDL2main,$(shell $(PKGCONF) --static --libs SDL2_mixer SDL2_ttf SDL2_image sdl2))
 COMMON     := -O2 -mno-red-zone -ffunction-sections -fdata-sections \
               -DSDL_MAIN_HANDLED -Iinclude -Isrc $(SDL_CFLAGS)
 CFLAGS     := $(COMMON) -std=c11

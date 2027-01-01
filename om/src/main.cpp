@@ -3,7 +3,6 @@
 #include "MapInstaller.hpp"
 #include "platform.h"
 #include "renderer.h"
-#include <cstdio>
 #include <algorithm>
 
 enum State { MENU, PLAY, PAUSE, RESULTS };
@@ -29,8 +28,6 @@ int main() {
     bool alt = false;
     uint32_t prev = 0;
     std::string error = libraryReady ? "" : "WRITABLE SONG STORAGE UNAVAILABLE";
-    char buf[128];
-
     auto begin = [&](const Beatmap& m) {
         gfx.clear();
         gfx.text(960, 500, "LOADING...", 8, 0xFFFFFF, true);
@@ -42,6 +39,7 @@ int main() {
         }
         error.clear();
         game.start(m, alt);
+        gfx.setBackground(m.background.empty() ? "" : m.dir + "/" + m.background);
         input.poll();
         audio.play(std::max(1000, m.audioLeadIn));
         state = PLAY;
@@ -97,43 +95,20 @@ int main() {
             if (game.failed() || game.finished(t)) { audio.stop(); state = RESULTS; }
         } else if (state == PAUSE) {
             gfx.gameplay(game, raw - offset, speed);
-            gfx.rect(560, 380, 800, 280, 0x202038);
-            gfx.text(960, 420, "PAUSED", 10, 0xFFFFFF, true);
-            gfx.text(960, 540, "OPTIONS: RESUME", 4, 0xC0C0E0, true);
-            gfx.text(960, 590, "TRIANGLE: RESTART  CIRCLE: QUIT", 4, 0xC0C0E0, true);
+            gfx.panel(480, 360, 960, 340, 0x10111C, 235);
+            gfx.panel(480, 360, 6, 340, gfx.accent(), 255);
+            gfx.text(960, 414, "PAUSED", 9, 0xFFFFFF, true);
+            gfx.text(960, 544, "OPTIONS  RESUME", 4, gfx.accent(), true);
+            gfx.text(960, 602, "TRIANGLE  RESTART     CIRCLE  SONG SELECT", 3,
+                     0xD5D5E2, true);
         } else if (state == MENU) {
-            gfx.clear();
-            gfx.text(80, 50, "OSU!MANIA PS4", 8, 0xFF66AA);
-            snprintf(buf, sizeof buf, "SPEED %d (LEFT/RIGHT)  OFFSET %+dMS (L2/R2)  LAYOUT %s (SQUARE)",
-                     speed, offset, alt ? "B" : "A");
-            gfx.text(80, 130, buf, 3, 0xA0A0C0);
-            if (maps.empty()) gfx.text(80, 250, "NO MAPS FOUND. TRIANGLE: INSTALL USB .OSZ", 5, 0xFFFFFF);
-            int first = sel > 5 ? sel - 5 : 0;
-            for (int i = first; i < (int)maps.size() && i < first + 11; i++) {
-                const Beatmap& m = maps[i];
-                int y = 200 + (i - first) * 75;
-                if (i == sel) gfx.rect(60, y - 10, 1800, 68, 0x303058);
-                snprintf(buf, sizeof buf, "%dK %.40s - %.40s", m.keys, m.artist.c_str(), m.title.c_str());
-                gfx.text(80, y, buf, 4, 0xFFFFFF);
-                snprintf(buf, sizeof buf, "[%.40s] OD%.1f %.0fBPM", m.version.c_str(), m.od, m.bpm);
-                gfx.text(80, y + 34, buf, 2, 0xA0A0C0);
-            }
-            if (!error.empty()) gfx.text(80, 1040, error, 3, 0xFF4040);
-            gfx.text(80, 1000, "CROSS: PLAY  TRIANGLE: INSTALL MAPS  OPTIONS: PAUSE",
-                     3, 0xA0A0C0);
+            if (!maps.empty() && (sel < 0 || sel >= static_cast<int>(maps.size())))
+                sel = 0;
+            gfx.setBackground(maps.empty() ? "" :
+                (maps[sel].background.empty() ? "" : maps[sel].dir + "/" + maps[sel].background));
+            gfx.songSelect(maps, sel, speed, offset, alt, error);
         } else {
-            gfx.clear();
-            gfx.text(960, 60, game.failed() ? "FAILED" : "RESULTS", 8, 0xFFFFFF, true);
-            gfx.text(960, 180, game.failed() ? "D" : game.grade(), 24, 0xFFE040, true);
-            static const char* NAMES[] = {"MAX", "300", "200", "100", "50", "MISS"};
-            for (int i = 0; i < 6; i++) {
-                snprintf(buf, sizeof buf, "%-10s %5d", NAMES[i], game.count[i]);
-                gfx.text(960, 400 + i * 60, buf, 5, 0xC0C0E0, true);
-            }
-            snprintf(buf, sizeof buf, "SCORE %d  MAX COMBO %d  ACC %.2f%%",
-                     game.score(), game.maxCombo, game.accuracy());
-            gfx.text(960, 800, buf, 5, 0xFFFFFF, true);
-            gfx.text(960, 950, "CROSS: BACK  OPTIONS: RETRY", 4, 0xA0A0C0, true);
+            gfx.results(game);
         }
         gfx.present();
         SDL_Delay(1);

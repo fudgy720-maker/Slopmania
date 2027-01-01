@@ -6,3 +6,6 @@ for a custom PS4 package icon, and optionally put starter beatmap folders in
 first launch when that library is empty.
 
 Beatmap folders should contain `.osu` files and their referenced audio files.
+If a map's `[Events]` section names a background image, the Song Select,
+playfield, pause, and Results screens use it as a soft, dimmed backdrop with
+matching accent colors.

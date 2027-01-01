@@ -46,6 +46,30 @@ bool parseBeatmap(const std::string& dir, const std::string& file, Beatmap& m) {
             double t, beat;
             if (m.bpm == 0 && sscanf(line.c_str(), "%lf,%lf", &t, &beat) == 2 && beat > 0)
                 m.bpm = (float)(60000.0 / beat);
+        } else if (section == "[Events]" && line.compare(0, 4, "0,0,") == 0) {
+            size_t first = line.find('"');
+            size_t last = first == std::string::npos ? std::string::npos : line.find('"', first + 1);
+            if (first != std::string::npos && last != std::string::npos) {
+                std::string name = line.substr(first + 1, last - first - 1);
+                bool safe = !name.empty() && name[0] != '/' && name[0] != '\\';
+                size_t start = 0;
+                while (safe && start < name.size()) {
+                    size_t end = name.find_first_of("/\\", start);
+                    std::string part = name.substr(start, end == std::string::npos
+                                                               ? std::string::npos
+                                                               : end - start);
+                    if (part.empty() || part == "." || part == "..")
+                        safe = false;
+                    if (end == std::string::npos)
+                        break;
+                    start = end + 1;
+                }
+                if (safe) {
+                    for (char& ch : name)
+                        if (ch == '\\') ch = '/';
+                    m.background = name;
+                }
+            }
         } else if (section == "[HitObjects]") {
             int x, y, time, type, sound;
             int n = sscanf(line.c_str(), "%d,%d,%d,%d,%d", &x, &y, &time, &type, &sound);
