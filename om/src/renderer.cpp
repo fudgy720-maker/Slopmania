@@ -92,18 +92,65 @@ const char* buttonName(uint32_t button) {
 
 bool Renderer::init() {
     SDL_SetMainReady();
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) return false;
-    win = SDL_CreateWindow("osu!mania", 0, 0, 1920, 1080, 0);
-    if (!win) return false;
-    ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED);
-    if (!ren)
-        ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
-    if (!ren) return false;
-    SDL_RenderSetLogicalSize(ren, 1920, 1080);
+    if (SDL_setenv("SDL_VIDEO_GL_DRIVER", "/app0/sce_module/libGLESv2.so.2", 1) != 0 ||
+        SDL_setenv("SDL_VIDEO_EGL_DRIVER", "/app0/sce_module/libEGL.so.1", 1) != 0) {
+        failure = std::string("Could not configure bundled GLES/EGL drivers: ") + SDL_GetError();
+        return false;
+    }
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+        failure = std::string("SDL_Init(VIDEO): ") + SDL_GetError();
+        return false;
+    }
+    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES) != 0 ||
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2) != 0 ||
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0) != 0 ||
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1) != 0) {
+        failure = std::string("SDL_GL_SetAttribute: ") + SDL_GetError();
+        return false;
+    }
+    win = SDL_CreateWindow("osu!mania", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                           1920, 1080,
+                           SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP);
+    if (!win) {
+        const std::string fullscreenError = SDL_GetError();
+        win = SDL_CreateWindow("osu!mania", 0, 0, 1920, 1080,
+                               SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL);
+        if (!win) {
+            failure = "SDL_CreateWindow failed; fullscreen: " + fullscreenError +
+                      "; windowed: " + SDL_GetError();
+            return false;
+        }
+    }
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
+    ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED);
+    std::string rendererErrors;
+    if (!ren) {
+        rendererErrors = std::string("accelerated: ") + SDL_GetError();
+        ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_SOFTWARE);
+    }
+    if (!ren) {
+        rendererErrors += std::string("; software: ") + SDL_GetError();
+    }
+    if (!ren) {
+        SDL_Surface* surface = SDL_GetWindowSurface(win);
+        if (surface) {
+            ren = SDL_CreateSoftwareRenderer(surface);
+            surfaceRenderer = ren != nullptr;
+        }
+        if (!ren)
+            rendererErrors += std::string("; surface renderer: ") + SDL_GetError();
+    }
+    if (!ren) {
+        failure = "SDL renderer creation failed: " + rendererErrors;
+        return false;
+    }
+    if (SDL_RenderSetLogicalSize(ren, 1920, 1080) != 0)
+        failure = std::string("SDL_RenderSetLogicalSize: ") + SDL_GetError();
     IMG_Init(IMG_INIT_PNG | IMG_INIT_JPG);
     if (TTF_Init() == 0)
         font = TTF_OpenFont("/app0/assets/font.ttf", 48);
+    if (!font && failure.empty())
+        failure = std::string("Font unavailable; bitmap fallback active: ") + TTF_GetError();
     return true;
 }
 
@@ -137,6 +184,8 @@ void Renderer::clear() {
 
 void Renderer::present() {
     SDL_RenderPresent(ren);
+    if (surfaceRenderer && SDL_UpdateWindowSurface(win) != 0)
+        SDL_Log("SDL_UpdateWindowSurface failed: %s", SDL_GetError());
 }
 
 void Renderer::setBackground(const std::string& path) {

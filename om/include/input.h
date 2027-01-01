@@ -23,9 +23,13 @@ public:
     ~Input();
     bool init(Audio* audio);
     std::vector<PadEvent> poll();
+    bool connected() const;
 
 private:
+    void openController();
     Audio* audio = nullptr;
     SDL_GameController* controller = nullptr;
     uint32_t previous = 0;
+    Uint64 nextProbeAt = 0;
+    bool initialized = false;
 };

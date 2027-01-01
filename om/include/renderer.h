@@ -8,6 +8,7 @@ class Renderer {
 public:
     ~Renderer();
     bool init();
+    const std::string& lastError() const { return failure; }
     void clear();
     void present();
     void rect(int x, int y, int w, int h, uint32_t rgb);
@@ -30,4 +31,6 @@ private:
     SDL_Texture* backgroundTexture = nullptr;
     std::string backgroundPath;
     uint32_t accentColor = 0xA9A1FF;
+    bool surfaceRenderer = false;
+    std::string failure;
 };

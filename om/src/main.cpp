@@ -4,6 +4,8 @@
 #include "platform.h"
 #include "renderer.h"
 #include <algorithm>
+#include <cstdio>
+#include <sys/stat.h>
 
 enum State { MENU, CONTROLS, PLAY, PAUSE, RESULTS };
 
@@ -24,18 +26,75 @@ static std::vector<Beatmap> findMaps() {
     return maps;
 }
 
+static void bootLog(const char* message) {
+    char usbPath[64];
+    for (int usb = -1; usb < 8; ++usb) {
+        if (usb < 0)
+            snprintf(usbPath, sizeof usbPath, "/data/osumania/boot.log");
+        else
+            snprintf(usbPath, sizeof usbPath, "/mnt/usb%d/osumania-boot.log", usb);
+        FILE* file = fopen(usbPath, "a");
+        if (!file)
+            continue;
+        fprintf(file, "%s\n", message);
+        fclose(file);
+    }
+}
+
+static void resetBootLog() {
+    char usbPath[64];
+    for (int usb = -1; usb < 8; ++usb) {
+        if (usb < 0)
+            snprintf(usbPath, sizeof usbPath, "/data/osumania/boot.log");
+        else
+            snprintf(usbPath, sizeof usbPath, "/mnt/usb%d/osumania-boot.log", usb);
+        FILE* file = fopen(usbPath, "w");
+        if (file) {
+            fprintf(file, "Slopmania startup diagnostics\n");
+            fclose(file);
+        }
+    }
+}
+
+static void bootScreen(Renderer& gfx, const std::string& message) {
+    gfx.clear();
+    gfx.text(960, 490, "OSUMANIA PS4", 7, 0xD4CFFF, true);
+    gfx.text(960, 570, message, 4, 0xFFFFFF, true);
+    gfx.present();
+    SDL_Delay(40);
+}
+
 int main() {
     static Audio audio;
     static Input input;
     static Renderer gfx;
     static GameEngine game;
     static MapInstaller installer;
-    if (!gfx.init() || !audio.init() || !input.init(&audio)) for (;;) SDL_Delay(1000);
+    mkdir("/data/osumania", 0777);
+    resetBootLog();
+    bootLog("Application entry");
+    if (!gfx.init()) {
+        bootLog(gfx.lastError().c_str());
+        fprintf(stderr, "Video initialization failed: %s\n", gfx.lastError().c_str());
+        for (;;) SDL_Delay(1000);
+    }
+    bootLog(gfx.lastError().empty() ? "Video initialized" : gfx.lastError().c_str());
+    bootScreen(gfx, "STARTING AUDIO");
+    const bool audioReady = audio.init();
+    bootLog(audioReady ? "Audio initialized" : audio.lastError().c_str());
+    bootScreen(gfx, "CHECKING CONTROLLER");
+    const bool inputReady = input.init(&audio);
+    bootLog(inputReady ? (input.connected() ? "Controller connected" : "Waiting for controller")
+                       : "Controller subsystem initialization failed");
 
+    bootScreen(gfx, "PREPARING SONG LIBRARY");
     const bool libraryReady = installer.prepareLibrary();
+    bootLog(libraryReady ? "Song storage ready" : "Song storage unavailable");
     InputConfig controls;
     controls.load();
     std::vector<Beatmap> maps = findMaps();
+    bootLog(("Scanned " + std::to_string(maps.size()) + " beatmaps").c_str());
+    bootScreen(gfx, "READY - " + std::to_string(maps.size()) + " SONGS");
     State state = MENU;
     int sel = 0, speed = 1400, offset = 0;
     bool alt = false;
@@ -44,6 +103,11 @@ int main() {
     std::string controlsStatus;
     uint32_t prev = 0;
     std::string error = libraryReady ? "" : "WRITABLE SONG STORAGE UNAVAILABLE";
+    if (!audioReady)
+        error = "AUDIO DEVICE FAILED: " + audio.lastError();
+    if (!inputReady)
+        error = error.empty() ? "CONTROLLER INPUT FAILED" :
+                error + "  CONTROLLER INPUT FAILED";
     auto begin = [&](const Beatmap& m) {
         gfx.clear();
         gfx.text(960, 500, "LOADING...", 8, 0xFFFFFF, true);
@@ -167,7 +231,13 @@ int main() {
                 sel = 0;
             gfx.setBackground(maps.empty() ? "" :
                 (maps[sel].background.empty() ? "" : maps[sel].dir + "/" + maps[sel].background));
-            gfx.songSelect(maps, sel, speed, offset, alt, error);
+            std::string menuStatus = error;
+            if (inputReady && !input.connected()) {
+                if (!menuStatus.empty())
+                    menuStatus += "  ";
+                menuStatus += "WAITING FOR CONTROLLER";
+            }
+            gfx.songSelect(maps, sel, speed, offset, alt, menuStatus);
         } else if (state == CONTROLS) {
             if (!maps.empty()) {
                 const Beatmap& selectedMap = maps[std::max(0, std::min(

@@ -82,21 +82,44 @@ bool Input::init(Audio* a) {
     audio = a;
     if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0)
         return false;
+    initialized = true;
     SDL_GameControllerEventState(SDL_ENABLE);
+    openController();
+    nextProbeAt = SDL_GetTicks64() + 1000;
+    return true;
+}
+
+void Input::openController() {
+    if (!initialized || controller)
+        return;
     for (int i = 0; i < SDL_NumJoysticks(); ++i) {
         if (SDL_IsGameController(i)) {
             controller = SDL_GameControllerOpen(i);
             if (controller)
-                break;
+                return;
         }
     }
-    return controller != nullptr;
+}
+
+bool Input::connected() const {
+    return controller && SDL_GameControllerGetAttached(controller);
 }
 
 std::vector<PadEvent> Input::poll() {
+    if (!initialized)
+        return {};
+    if (controller && !SDL_GameControllerGetAttached(controller)) {
+        SDL_GameControllerClose(controller);
+        controller = nullptr;
+    }
+    const Uint64 now = SDL_GetTicks64();
+    if (!controller && now >= nextProbeAt) {
+        openController();
+        nextProbeAt = now + 1000;
+    }
     SDL_GameControllerUpdate();
     uint32_t buttons = 0;
-    if (controller && SDL_GameControllerGetAttached(controller)) {
+    if (connected()) {
         const auto pressed = [this](SDL_GameControllerButton button) {
             return SDL_GameControllerGetButton(controller, button) != 0;
         };

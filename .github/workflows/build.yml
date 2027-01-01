@@ -36,10 +36,17 @@ jobs:
           test -s eboot.bin
           test -s sce_sys/param.sfo
           test -s sce_module/README.txt
+          test -s sce_module/libEGL.so.1
+          test -s sce_module/libGLESv2.so.2
+          test -s sce_module/libvulkan.so.1
+          test -n "$(find sce_module -maxdepth 1 -name 'libgallium-*.so' -print -quit)"
           test -s assets/README.md
           grep -q 'eboot.bin' pkg.gp4
           grep -q 'sce_sys/param.sfo' pkg.gp4
           grep -q 'sce_module/' pkg.gp4
+          grep -q 'sce_module/libEGL.so.1' pkg.gp4
+          grep -q 'sce_module/libGLESv2.so.2' pkg.gp4
+          grep -q 'sce_module/libvulkan.so.1' pkg.gp4
           grep -q 'assets/' pkg.gp4
 
       - uses: actions/upload-artifact@v4
