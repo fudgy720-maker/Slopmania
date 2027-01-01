@@ -1,0 +1,78 @@
+#include "audio.h"
+
+#include <SDL2/SDL.h>
+
+Audio::~Audio() {
+    stop();
+    if (music)
+        Mix_FreeMusic(music);
+    Mix_CloseAudio();
+}
+
+bool Audio::init() {
+    return Mix_OpenAudio(48000, AUDIO_S16SYS, 2, 2048) == 0;
+}
+
+bool Audio::load(const std::string& path) {
+    stop();
+    Mix_Music* loaded = Mix_LoadMUS(path.c_str());
+    if (!loaded)
+        return false;
+    if (music)
+        Mix_FreeMusic(music);
+    music = loaded;
+    return true;
+}
+
+void Audio::play(int leadInMs) {
+    Mix_HaltMusic();
+    Uint64 now = SDL_GetTicks64();
+    startAt = now + (leadInMs > 0 ? static_cast<Uint64>(leadInMs) : 0);
+    startedAt = startAt;
+    pending = true;
+    started = false;
+    paused = false;
+}
+
+void Audio::stop() {
+    Mix_HaltMusic();
+    pending = started = paused = false;
+}
+
+void Audio::pause(bool shouldPause) {
+    if (shouldPause == paused)
+        return;
+    Uint64 now = SDL_GetTicks64();
+    if (shouldPause) {
+        pausedAt = now;
+        if (started)
+            Mix_PauseMusic();
+        paused = true;
+        return;
+    }
+    if (started) {
+        startedAt += now - pausedAt;
+        Mix_ResumeMusic();
+    } else if (pending) {
+        startAt += now - pausedAt;
+    }
+    paused = false;
+}
+
+double Audio::now() {
+    Uint64 now = SDL_GetTicks64();
+    if (pending && !paused && now >= startAt) {
+        if (Mix_PlayMusic(music, 0) != 0) {
+            pending = false;
+            return 0;
+        }
+        pending = false;
+        started = true;
+        startedAt = now;
+    }
+    if (started)
+        return static_cast<double>((paused ? pausedAt : now) - startedAt);
+    if (pending)
+        return -static_cast<double>(startAt > now ? startAt - now : 0);
+    return 0;
+}

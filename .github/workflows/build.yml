@@ -1,23 +1,49 @@
-# name: build
-on: [push, workflow_dispatch]
+name: Build PS4 PKG
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   pkg:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get update && sudo apt-get install -y clang lld
-          wget http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb
-          sudo dpkg -i libssl1.1_*.deb
-          curl -fLO https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
-          mkdir tc && tar xzf toolchain-llvm-18.tar.gz --strip-components=2 -C tc
-          curl -fL https://github.com/OpenOrbis/SDL-PS4/releases/download/v1.0/SDL2.tar.gz | tar xz -C tc
-          unzip osu_mania_ps4.zip
-          cd om
-          export OO_PS4_TOOLCHAIN=$GITHUB_WORKSPACE/tc
-          make deps
-          make
+
+      - name: Install host tools and PacBrew PS4 SDK ports
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-20 lld-20 llvm-20-dev
+          curl -fL --retry 3 \
+            https://github.com/ps4-homebrew-dev/pacbrew/releases/download/v0.17/ps4-homebrew-dev.tar.gz \
+            | sudo tar -xz -C /
+          echo "OO_PS4_TOOLCHAIN=/opt/ps4-homebrew-sdk" >> "$GITHUB_ENV"
+          echo "PATH=/opt/ps4-homebrew-sdk/bin:$PATH" >> "$GITHUB_ENV"
+          echo "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1" >> "$GITHUB_ENV"
+
+      - name: Build game and PS4 package
+        working-directory: om
+        run: make deps && make
+
+      - name: Verify package inputs
+        working-directory: om
+        run: |
+          test -s IV0000-OSUM00001_00-OSUMANIAPS400000.pkg
+          test -s eboot.bin
+          test -s sce_sys/param.sfo
+          test -s sce_module/README.txt
+          test -s assets/README.md
+          grep -q 'eboot.bin' pkg.gp4
+          grep -q 'sce_sys/param.sfo' pkg.gp4
+          grep -q 'sce_module/' pkg.gp4
+          grep -q 'assets/' pkg.gp4
+
       - uses: actions/upload-artifact@v4
         with:
-          name: pkg
-          path: om/*.pkg
+          name: osu-mania-ps4-pkg
+          path: om/IV0000-OSUM00001_00-OSUMANIAPS400000.pkg
+          if-no-files-found: error

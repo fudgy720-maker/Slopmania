@@ -1,0 +1,38 @@
+# osu!mania PS4
+
+This project builds a 4K/7K osu!mania-style game for jailbroken PS4 systems
+using the PacBrew OpenOrbis SDK and its SDL2, SDL2_mixer, and SDL2_ttf ports.
+
+## Build
+
+The GitHub Actions workflow installs the PacBrew SDK release, then runs:
+
+```sh
+make deps && make
+```
+
+For a local build, install PacBrew's `ps4-homebrew-dev` SDK bundle and set
+`OO_PS4_TOOLCHAIN` to `/opt/ps4-homebrew-sdk`. The resulting package is
+`IV0000-OSUM00001_00-OSUMANIAPS400000.pkg`. Build inputs are `eboot.bin`, `sce_sys/param.sfo`,
+`sce_sys/icon0.png`, `sce_module/`, and all files under `assets/`.
+
+## Optional assets
+
+- `assets/font.ttf` — optional TrueType UI font; the built-in bitmap font is
+  used when it is absent.
+- `sce_sys/icon0.png` — optional custom 512x512 package icon. `make deps`
+  generates a placeholder icon when one is not supplied.
+- `assets/default_songs/` — optional starter beatmap folders, copied into the
+  writable song library on first launch.
+
+Beatmaps are scanned from `/data/osumania/Songs/`. Press Triangle in Song
+Select to install `.osz` archives from `/mnt/usb0/` through `/mnt/usb7/`.
+
+## Controls
+
+- D-pad Up/Down: select a song
+- D-pad Left/Right: adjust scroll speed
+- Cross: start a song / return from Results
+- Triangle: install USB `.osz` maps
+- Lane 0-3: D-pad Left, D-pad Down, Triangle, Circle
+- Options: pause or resume

@@ -1,0 +1,6 @@
+/build/
+/scripts/__pycache__/
+/eboot.bin
+/pkg.gp4
+/IV0000-OSUM00001_00-OSUMANIAPS400000.pkg
+/sce_sys/param.sfo
