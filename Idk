@@ -1,0 +1,23 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  pkg:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update && sudo apt-get install -y clang lld
+          wget http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb
+          sudo dpkg -i libssl1.1_*.deb
+          curl -fLO https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
+          mkdir tc && tar xzf toolchain-llvm-18.tar.gz --strip-components=2 -C tc
+          curl -fL https://github.com/OpenOrbis/SDL-PS4/releases/download/v1.0/SDL2.tar.gz | tar xz -C tc
+          unzip osu_mania_ps4.zip
+          cd om
+          export OO_PS4_TOOLCHAIN=$GITHUB_WORKSPACE/tc
+          make deps
+          make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg
+          path: om/*.pkg
