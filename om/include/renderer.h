@@ -2,6 +2,7 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 #include "GameEngine.hpp"
+#include "input.h"
 #include <string>
 class Renderer {
 public:
@@ -16,6 +17,8 @@ public:
     uint32_t accent() const { return accentColor; }
     void songSelect(const std::vector<Beatmap>& maps, int selected, int speed,
                     int offset, bool alt, const std::string& error);
+    void inputSettings(const InputConfig& config, int layout, int selected,
+                       bool listening, const std::string& status);
     void gameplay(const GameEngine& g, double t, int speed);
     void results(const GameEngine& g);
 private:

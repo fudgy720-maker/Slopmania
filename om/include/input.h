@@ -5,6 +5,14 @@
 #include <stdint.h>
 #include <vector>
 
+struct InputConfig {
+    uint32_t lanes[2][4];
+
+    InputConfig();
+    bool load();
+    bool save() const;
+};
+
 struct PadEvent {
     double song;
     uint32_t buttons;

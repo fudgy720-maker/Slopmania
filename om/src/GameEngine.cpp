@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstring>
 
-void GameEngine::start(const Beatmap& m, bool alt) {
+void GameEngine::start(const Beatmap& m, bool alt, const uint32_t* laneBindings) {
     static const uint32_t FACE = SQUARE | TRIANGLE | CROSS | CIRCLE;
     static const uint32_t k4[2][4] = {{LEFT, DOWN, TRIANGLE, CIRCLE},
                                       {L1, LEFT | DOWN, FACE, R1}};
@@ -21,7 +21,9 @@ void GameEngine::start(const Beatmap& m, bool alt) {
         next[i] = 0;
         holding[i] = down[i] = false;
         flash[i] = -1e9;
-        mask[i] = i >= m.keys ? 0 : m.keys == 4 ? k4[alt][i] : k7[alt][i];
+        mask[i] = i >= m.keys ? 0 :
+                  m.keys == 4 && laneBindings ? laneBindings[i] :
+                  m.keys == 4 ? k4[alt][i] : k7[alt][i];
     }
     for (size_t i = 0; i < m.notes.size(); i++) {
         const Note& n = m.notes[i];

@@ -35,6 +35,10 @@ Select to install `.osz` archives from `/mnt/usb0/` through `/mnt/usb7/`.
 - D-pad Up/Down: select a song
 - D-pad Left/Right: adjust scroll speed
 - L2/R2: adjust timing offset; Square: switch lane layout
+- R1 in Song Select: open lane remapping for Standard/Alt layouts. Choose a
+  lane with Up/Down, choose a profile with Left/Right, then press Cross and
+  the controller button to bind. Bindings persist in
+  `/data/osumania/controls.cfg`.
 - Cross: start a song / return from Results
 - Triangle: install USB `.osz` maps
 - Lane 0-3: D-pad Left, D-pad Down, Triangle, Circle

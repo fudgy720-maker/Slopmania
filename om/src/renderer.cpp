@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "platform.h"
 
 #include <SDL2/SDL_image.h>
 #include <algorithm>
@@ -67,6 +68,25 @@ uint32_t sampleAccent(SDL_Surface* surface) {
                              (static_cast<uint32_t>(green / count) << 8) |
                              static_cast<uint32_t>(blue / count);
     return mixColor(average, 0xFFFFFF, 105);
+}
+
+const char* buttonName(uint32_t button) {
+    switch (button) {
+        case UP: return "DPAD UP";
+        case RIGHT: return "DPAD RIGHT";
+        case DOWN: return "DPAD DOWN";
+        case LEFT: return "DPAD LEFT";
+        case L2: return "L2";
+        case R2: return "R2";
+        case L1: return "L1";
+        case R1: return "R1";
+        case TRIANGLE: return "TRIANGLE";
+        case CIRCLE: return "CIRCLE";
+        case CROSS: return "CROSS";
+        case SQUARE: return "SQUARE";
+        case OPTIONS: return "OPTIONS";
+        default: return "UNKNOWN";
+    }
 }
 }
 
@@ -299,7 +319,62 @@ void Renderer::songSelect(const std::vector<Beatmap>& maps, int selected, int sp
     text(1260, 940, "L2 / R2  OFFSET", 3, 0xFFFFFF);
     text(96, 986, "CROSS  PLAY", 3, accent);
     text(600, 986, "TRIANGLE  INSTALL MAPS", 3, accent);
-    text(1260, 986, "SQUARE  LAYOUT", 3, accent);
+    text(1260, 986, "R1  INPUTS / SQUARE  LAYOUT", 2, accent);
+}
+
+void Renderer::inputSettings(const InputConfig& config, int layout, int selected,
+                             bool listening, const std::string& status) {
+    drawBackground(135);
+    const uint32_t accent = accentColor;
+    drawSoftPanel(64, 46, 1792, 112, accent);
+    text(104, 70, "INPUT MAPPING", 8, 0xFFFFFF);
+    text(104, 124, "MAKE YOUR LANES FEEL RIGHT", 3,
+         mixColor(accent, 0xFFFFFF, 140));
+    text(1730, 86, layout == 0 ? "STANDARD" : "ALT", 4, 0xE2E2EF, true);
+
+    text(92, 190, "LANE BINDINGS", 4, 0xD5D5E4);
+    drawSoftPanel(64, 236, 1000, 650, accent);
+    static const char* LANES[] = {"LANE 1", "LANE 2", "LANE 3", "LANE 4"};
+    for (int lane = 0; lane < 4; ++lane) {
+        const int y = 282 + lane * 132;
+        if (lane == selected) {
+            panel(92, y - 16, 940, 106, accent, 68);
+            panel(92, y - 16, 5, 106, accent, 255);
+        }
+        text(126, y, LANES[lane], 4, lane == selected ? 0xFFFFFF : 0xD7D7E3);
+        text(768, y, buttonName(config.lanes[layout][lane]), 4,
+             lane == selected ? accent : 0xC0C0D0);
+    }
+
+    drawSoftPanel(1100, 236, 756, 650, accent);
+    text(1150, 282, "PROFILE", 3, mixColor(accent, 0xFFFFFF, 145));
+    text(1150, 330, layout == 0 ? "STANDARD LAYOUT" : "ALT LAYOUT",
+         5, 0xFFFFFF);
+    text(1150, 412, "EDIT EACH LANE TO MATCH YOUR", 3, 0xD0D0DE);
+    text(1150, 452, "CONTROLLER OR PERSONAL STYLE.", 3, 0xD0D0DE);
+    panel(1150, 516, 656, 2, 0xFFFFFF, 40);
+    if (listening) {
+        text(1150, 554, "LISTENING FOR A BUTTON", 4, accent);
+        text(1150, 612, "PRESS THE BUTTON FOR LANE", 3, 0xFFFFFF);
+        text(1150, 654, std::to_string(selected + 1), 8, 0xFFFFFF);
+        text(1150, 764, "OPTIONS CANCELS REBIND", 3, 0xD0D0DE);
+    } else {
+        text(1150, 554, "CHANGE PROFILE", 3, accent);
+        text(1150, 598, "LEFT / RIGHT  STANDARD OR ALT", 3, 0xFFFFFF);
+        text(1150, 672, "REMAP SELECTED LANE", 3, accent);
+        text(1150, 716, "CROSS  LISTEN FOR BUTTON", 3, 0xFFFFFF);
+    }
+    if (!status.empty())
+        text(1150, 824, status, 2, 0xE0E0EC);
+
+    panel(64, 914, 1792, 116, 0x10111C, 222);
+    text(96, 940, "UP / DOWN  SELECT LANE", 3, 0xFFFFFF);
+    text(700, 940, "LEFT / RIGHT  PROFILE", 3, 0xFFFFFF);
+    text(1320, 940, listening ? "OPTIONS  CANCEL" : "CIRCLE  BACK",
+         3, accent);
+    text(96, 986, listening ? "PRESS ANY BUTTON TO BIND" : "CROSS  REBIND",
+         3, accent);
+    text(700, 986, "SAVED AUTOMATICALLY", 3, 0xD0D0DE);
 }
 
 void Renderer::gameplay(const GameEngine& g, double t, int speed) {

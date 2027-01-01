@@ -5,7 +5,18 @@
 #include "renderer.h"
 #include <algorithm>
 
-enum State { MENU, PLAY, PAUSE, RESULTS };
+enum State { MENU, CONTROLS, PLAY, PAUSE, RESULTS };
+
+static uint32_t firstPressedButton(uint32_t buttons) {
+    static const uint32_t candidates[] = {
+        LEFT, DOWN, TRIANGLE, CIRCLE, UP, RIGHT, CROSS, SQUARE,
+        L1, R1, L2, R2, OPTIONS
+    };
+    for (uint32_t candidate : candidates)
+        if (buttons & candidate)
+            return candidate;
+    return 0;
+}
 
 static std::vector<Beatmap> findMaps() {
     std::vector<Beatmap> maps = scanSongs("/data/osumania/Songs");
@@ -22,10 +33,15 @@ int main() {
     if (!gfx.init() || !audio.init() || !input.init(&audio)) for (;;) SDL_Delay(1000);
 
     const bool libraryReady = installer.prepareLibrary();
+    InputConfig controls;
+    controls.load();
     std::vector<Beatmap> maps = findMaps();
     State state = MENU;
     int sel = 0, speed = 1400, offset = 0;
     bool alt = false;
+    int controlsLayout = 0, selectedLane = 0;
+    bool listeningForBinding = false;
+    std::string controlsStatus;
     uint32_t prev = 0;
     std::string error = libraryReady ? "" : "WRITABLE SONG STORAGE UNAVAILABLE";
     auto begin = [&](const Beatmap& m) {
@@ -38,7 +54,7 @@ int main() {
             return;
         }
         error.clear();
-        game.start(m, alt);
+        game.start(m, alt, controls.lanes[alt ? 1 : 0]);
         gfx.setBackground(m.background.empty() ? "" : m.dir + "/" + m.background);
         input.poll();
         audio.play(std::max(1000, m.audioLeadIn));
@@ -58,6 +74,45 @@ int main() {
                 if (hit & OPTIONS) { audio.pause(false); state = PLAY; }
                 else if (hit & TRIANGLE) { Beatmap m = game.map; begin(m); }
                 else if (hit & CIRCLE) { audio.stop(); state = MENU; }
+            } else if (state == CONTROLS) {
+                if (listeningForBinding) {
+                    if (hit & OPTIONS) {
+                        listeningForBinding = false;
+                        controlsStatus = "REBIND CANCELLED";
+                    } else {
+                        const uint32_t binding = firstPressedButton(hit);
+                        if (binding) {
+                            const uint32_t previousBinding =
+                                controls.lanes[controlsLayout][selectedLane];
+                            for (int lane = 0; lane < 4; ++lane) {
+                                if (lane != selectedLane &&
+                                    controls.lanes[controlsLayout][lane] == binding)
+                                    controls.lanes[controlsLayout][lane] = previousBinding;
+                            }
+                            controls.lanes[controlsLayout][selectedLane] = binding;
+                            listeningForBinding = false;
+                            controlsStatus = controls.save()
+                                ? "CONTROLS SAVED"
+                                : "COULD NOT SAVE CONTROLS";
+                        }
+                    }
+                } else if (hit & CIRCLE) {
+                    alt = controlsLayout != 0;
+                    state = MENU;
+                } else if (hit & UP) {
+                    selectedLane = (selectedLane + 3) % 4;
+                } else if (hit & DOWN) {
+                    selectedLane = (selectedLane + 1) % 4;
+                } else if (hit & LEFT) {
+                    controlsLayout = 0;
+                    alt = false;
+                } else if (hit & RIGHT) {
+                    controlsLayout = 1;
+                    alt = true;
+                } else if (hit & CROSS) {
+                    listeningForBinding = true;
+                    controlsStatus = "PRESS A BUTTON  -  OPTIONS CANCELS";
+                }
             } else if (state == RESULTS) {
                 if (hit & (CROSS | CIRCLE)) state = MENU;
                 else if (hit & OPTIONS) { Beatmap m = game.map; begin(m); }
@@ -70,6 +125,12 @@ int main() {
                 if (hit & L2) offset -= 5;
                 if (hit & R2) offset += 5;
                 if (hit & SQUARE) alt = !alt;
+                if (hit & R1) {
+                    controlsLayout = alt ? 1 : 0;
+                    selectedLane = 0;
+                    controlsStatus = "CHANGES SAVE AUTOMATICALLY";
+                    state = CONTROLS;
+                }
                 if (hit & TRIANGLE) {
                     int installed = installer.installFromUsb([&](const std::string& message) {
                         gfx.clear();
@@ -107,6 +168,17 @@ int main() {
             gfx.setBackground(maps.empty() ? "" :
                 (maps[sel].background.empty() ? "" : maps[sel].dir + "/" + maps[sel].background));
             gfx.songSelect(maps, sel, speed, offset, alt, error);
+        } else if (state == CONTROLS) {
+            if (!maps.empty()) {
+                const Beatmap& selectedMap = maps[std::max(0, std::min(
+                    sel, static_cast<int>(maps.size()) - 1))];
+                gfx.setBackground(selectedMap.background.empty() ? "" :
+                    selectedMap.dir + "/" + selectedMap.background);
+            } else {
+                gfx.setBackground("");
+            }
+            gfx.inputSettings(controls, controlsLayout, selectedLane,
+                              listeningForBinding, controlsStatus);
         } else {
             gfx.results(game);
         }

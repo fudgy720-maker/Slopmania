@@ -13,7 +13,7 @@ struct GameEngine {
     double health, lastJudgeAt;
     Judge lastJudge;
 
-    void start(const Beatmap& m, bool altLayout);
+    void start(const Beatmap& m, bool altLayout, const uint32_t* laneBindings = nullptr);
     void buttons(uint32_t prev, uint32_t cur, double t);
     void update(double t);
     double accuracy() const;               // 0..100
