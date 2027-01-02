@@ -1,0 +1,12 @@
+/build/
+/scripts/__pycache__/
+/eboot.bin
+/pkg.gp4
+/pkg-update.gp4
+/IV0000-OSUM00001_00-OSUMANIAPS400000.pkg
+/OSUM00001-UPDATE-01.02.pkg
+/sce_sys/param.sfo
+/sce_module/libEGL.so.1
+/sce_module/libGLESv2.so.2
+/sce_module/libvulkan.so.1
+/sce_module/libgallium-*.so
