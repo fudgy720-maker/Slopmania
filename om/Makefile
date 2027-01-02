@@ -2,6 +2,8 @@ TITLE      := osu!mania PS4
 VERSION    := 01.00
 TITLE_ID   := OSUM00001
 CONTENT_ID := IV0000-OSUM00001_00-OSUMANIAPS400000
+UPDATE_CONTENT_ID := IV0000-OSUM00001_00-OSUMANIAUPD00001
+UPDATE_PKG := OSUM00001-UPDATE-01.01.pkg
 PAID       := 0x3800000000000011
 
 ifeq ($(OO_PS4_TOOLCHAIN),)
@@ -66,10 +68,11 @@ sce_sys/param.sfo: Makefile
 
 $(CONTENT_ID).pkg: FORCE eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_module/README.txt scripts/package.py
 	python3 scripts/package.py \
-	    --sdk "$(SDK)" --content-id "$(CONTENT_ID)" --output "$@"
+	    --sdk "$(SDK)" --content-id "$(CONTENT_ID)" --output "$@" \
+	    --update-content-id "$(UPDATE_CONTENT_ID)" --update-output "$(UPDATE_PKG)"
 
 clean:
-	rm -rf build eboot.bin pkg.gp4 sce_sys/param.sfo $(CONTENT_ID).pkg
+	rm -rf build eboot.bin pkg.gp4 pkg-update.gp4 sce_sys/param.sfo $(CONTENT_ID).pkg $(UPDATE_PKG)
 
 FORCE:
 

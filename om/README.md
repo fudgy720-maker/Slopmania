@@ -14,7 +14,15 @@ make deps && make
 For a local build, install PacBrew's `ps4-homebrew-dev` SDK bundle and set
 `OO_PS4_TOOLCHAIN` to `/opt/ps4-homebrew-sdk`. The resulting package is
 `IV0000-OSUM00001_00-OSUMANIAPS400000.pkg`. Build inputs are `eboot.bin`, `sce_sys/param.sfo`,
-`sce_sys/icon0.png`, `sce_module/`, and all files under `assets/`.
+`sce_sys/icon0.png`, `sce_module/`, and all files under `assets/`. Packaging
+converts PacBrew Mesa libraries into PS4-loadable SPRX modules before bundling
+them.
+
+The build also creates `OSUM00001-UPDATE-01.01.pkg`, a smaller patch package
+for updating an already installed copy with the same title ID. Install the
+full package once; use the update package for subsequent builds. Increase the
+patch version in `scripts/package.py` and the update filename in `Makefile`
+when preparing another update.
 
 ## Optional assets
 
