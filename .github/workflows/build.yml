@@ -33,7 +33,7 @@ jobs:
         working-directory: om
         run: |
           test -s IV0000-OSUM00001_00-OSUMANIAPS400000.pkg
-          test -s OSUM00001-UPDATE-01.01.pkg
+          test -s OSUM00001-UPDATE-01.02.pkg
           test -s eboot.bin
           test -s sce_sys/param.sfo
           test -s sce_module/README.txt
@@ -50,10 +50,13 @@ jobs:
           grep -q 'sce_module/libvulkan.so.1' pkg.gp4
           grep -q 'assets/' pkg.gp4
           grep -q 'app_type="patch"' pkg-update.gp4
+          grep -q 'content_id="UP0000-OSUM00001_00-OSUMANIAUPD00001"' pkg-update.gp4
           grep -q 'sce_module/libGLESv2.so.2' pkg-update.gp4
+          strings -n 2 build/update/sce_sys/param.sfo | grep -qx 'gp'
+          strings build/update/sce_sys/param.sfo | grep -qx '01.02'
 
       - uses: actions/upload-artifact@v4
         with:
           name: osu-mania-ps4-update
-          path: om/OSUM00001-UPDATE-01.01.pkg
+          path: om/OSUM00001-UPDATE-01.02.pkg
           if-no-files-found: error

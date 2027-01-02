@@ -83,8 +83,8 @@ def main():
     run([
         bin_dir / "orbis-mksfo",
         "-i", "APP_TYPE=1", "-i", "ATTRIBUTE=0", "-i", "SYSTEM_VER=1020",
-        "-i", "DOWNLOAD_DATA_SIZE=0", "-s", "8", "APP_VER=01.01",
-        "-s", "8", "VERSION=01.01", "-s", "4", "CATEGORY=gp",
+        "-i", "DOWNLOAD_DATA_SIZE=0", "-s", "8", "APP_VER=01.02",
+        "-s", "8", "VERSION=01.02", "-s", "4", "CATEGORY=gp",
         "-s", "4", "FORMAT=obs", "-s", "48",
         f"CONTENT_ID={args.update_content_id}", "-s", "12", "TITLE_ID=OSUM00001",
         "-s", "128", "TITLE=osu!mania PS4", update_sfo,

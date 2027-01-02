@@ -18,7 +18,7 @@ For a local build, install PacBrew's `ps4-homebrew-dev` SDK bundle and set
 converts PacBrew Mesa libraries into PS4-loadable SPRX modules before bundling
 them.
 
-The build also creates `OSUM00001-UPDATE-01.01.pkg`, a smaller patch package
+The build also creates `OSUM00001-UPDATE-01.02.pkg`, a patch package
 for updating an already installed copy with the same title ID. Install the
 full package once; use the update package for subsequent builds. Increase the
 patch version in `scripts/package.py` and the update filename in `Makefile`
