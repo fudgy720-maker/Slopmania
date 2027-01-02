@@ -32,5 +32,7 @@ private:
     std::string backgroundPath;
     uint32_t accentColor = 0xA9A1FF;
     bool surfaceRenderer = false;
+    void* glesProbe = nullptr;
+    void* eglProbe = nullptr;
     std::string failure;
 };

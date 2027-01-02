@@ -2,6 +2,7 @@
 #include "platform.h"
 
 #include <SDL2/SDL_image.h>
+#include <SDL2/SDL_loadso.h>
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -92,13 +93,36 @@ const char* buttonName(uint32_t button) {
 
 bool Renderer::init() {
     SDL_SetMainReady();
-    if (SDL_setenv("SDL_VIDEO_GL_DRIVER", "/app0/sce_module/libGLESv2.so.2", 1) != 0 ||
+    const char* existingLibraryPath = SDL_getenv("LD_LIBRARY_PATH");
+    const std::string libraryPath = existingLibraryPath && *existingLibraryPath
+        ? std::string("/app0/sce_module:") + existingLibraryPath
+        : "/app0/sce_module";
+    if (SDL_setenv("LD_LIBRARY_PATH", libraryPath.c_str(), 1) != 0 ||
+        SDL_setenv("SDL_VIDEO_GL_DRIVER", "/app0/sce_module/libGLESv2.so.2", 1) != 0 ||
         SDL_setenv("SDL_VIDEO_EGL_DRIVER", "/app0/sce_module/libEGL.so.1", 1) != 0) {
         failure = std::string("Could not configure bundled GLES/EGL drivers: ") + SDL_GetError();
         return false;
     }
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         failure = std::string("SDL_Init(VIDEO): ") + SDL_GetError();
+        return false;
+    }
+    glesProbe = SDL_LoadObject("/app0/sce_module/libGLESv2.so.2");
+    if (!glesProbe) {
+        failure = std::string("Mesa GLES load failed: ") + SDL_GetError();
+        return false;
+    }
+    if (!SDL_LoadFunction(glesProbe, "glGetString")) {
+        failure = std::string("Mesa GLES symbol lookup failed: ") + SDL_GetError();
+        return false;
+    }
+    eglProbe = SDL_LoadObject("/app0/sce_module/libEGL.so.1");
+    if (!eglProbe) {
+        failure = std::string("Mesa EGL load failed: ") + SDL_GetError();
+        return false;
+    }
+    if (!SDL_LoadFunction(eglProbe, "eglChooseConfig")) {
+        failure = std::string("Mesa EGL symbol lookup failed: ") + SDL_GetError();
         return false;
     }
     if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES) != 0 ||
@@ -161,6 +185,8 @@ Renderer::~Renderer() {
     IMG_Quit();
     if (ren) SDL_DestroyRenderer(ren);
     if (win) SDL_DestroyWindow(win);
+    if (glesProbe) SDL_UnloadObject(glesProbe);
+    if (eglProbe) SDL_UnloadObject(eglProbe);
 }
 
 void Renderer::rect(int x, int y, int w, int h, uint32_t c) {
